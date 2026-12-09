@@ -428,7 +428,12 @@ def dashboard(selected_id=None):
             # Fans que le faltan para su objetivo (None si no tiene objetivo definido).
             r["to_goal"] = max(0, r["goal"] - r["monthly"]) if r["goal"] else None
 
+        # Solo se puede ver/seleccionar a integrantes activos del club. Si piden a alguien que
+        # ya no está (o un id inexistente), se vuelve al jugador principal.
+        active_ids = {r["id"] for r in rows if r["active"]}
         selected_id = str(selected_id or PLAYER_ID)
+        if selected_id not in active_ids:
+            selected_id = str(PLAYER_ID)
         personal = next(
             (r for r in rows if r["id"] == selected_id),
             None
@@ -511,7 +516,9 @@ def dashboard(selected_id=None):
             r["projection"] = r["monthly"] / elapsed_days * days
 
         # Objetivo del club: misma lógica que la personal, sobre la suma de los miembros.
-        club_monthly = sum(r["monthly"] for r in rows)
+        # El club se calcula solo con los integrantes actuales (los que se fueron no suman).
+        active_rows = [r for r in rows if r["active"]]
+        club_monthly = sum(r["monthly"] for r in active_rows)
         club_rem = max(0, CLUB_GOAL - club_monthly)
         club_avg = club_monthly / elapsed_days
 
@@ -529,7 +536,7 @@ def dashboard(selected_id=None):
             "daily_avg": avg,
             "required_daily": required_daily,
             "projection": projection,
-            "club_total": sum(r["fans"] for r in rows),
+            "club_total": sum(r["fans"] for r in active_rows),
             "club_monthly": club_monthly,
             "club_goal": CLUB_GOAL,
             "club_remaining": club_rem,
@@ -687,6 +694,8 @@ def update_member_goal(member_id):
         member = db.get(Member, member_id)
         if member is None:
             return "Integrante no encontrado", 404
+        if not member.active:
+            return fail("Ese integrante ya no está en el club: no se puede cambiar su objetivo.")
         old_goal = int(member.target_goal or 0)
         if goal != old_goal:
             member.target_goal = goal
