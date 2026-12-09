@@ -506,6 +506,10 @@ def dashboard(selected_id=None):
         required_daily = rem / remaining_days
         projection = avg * days
 
+        # Estimado de cada miembro al ritmo actual (misma fórmula que la proyección personal).
+        for r in rows:
+            r["projection"] = r["monthly"] / elapsed_days * days
+
         # Objetivo del club: misma lógica que la personal, sobre la suma de los miembros.
         club_monthly = sum(r["monthly"] for r in rows)
         club_rem = max(0, CLUB_GOAL - club_monthly)
