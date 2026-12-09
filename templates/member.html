@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/static/style.css">
+  <title>Perfil de {{member.name}} · Uma Fans Tracker</title>
+</head>
+<body>
+<main class="wrap">
+  <a href="/">← Volver al ranking</a>
+  <header class="profile-header">
+    <div>
+      <div class="eyebrow">UMA MUSUME · PERFIL PÚBLICO</div>
+      <h1>{{member.name}}</h1>
+      <p class="muted">ID {{member.id}} · {{'Activo en el club' if member.active else 'Registro histórico'}}</p>
+    </div>
+  </header>
+  {% with msgs=get_flashed_messages(with_categories=true) %}
+    {% for c,m in msgs %}<div class="notice {{c}}">{{m}}</div>{% endfor %}
+  {% endwith %}
+  {% set percent = (monthly / goal * 100) if goal > 0 else 0 %}
+  <section class="grid four">
+    <div class="card"><span>Fans del mes</span><strong>{{"{:,.0f}".format(monthly)}}</strong><small>Periodo {{member.current_month or 'Sin datos'}}</small></div>
+    <div class="card"><span>Fans históricos</span><strong>{{"{:,.0f}".format(member.lifetime_fans)}}</strong><small>Acumulados</small></div>
+    <div class="card"><span>Ranking mensual</span><strong>{{'#' ~ monthly_rank if monthly_rank else '—'}}</strong><small>{{'Miembro activo' if member.active else 'No activo'}}</small></div>
+    <div class="card"><span>Meta individual</span><strong>{{"{:,.0f}".format(goal) if goal else 'Sin definir'}}</strong><small>{{"%.1f"|format(percent)}}% completado</small></div>
+  </section>
+  <section class="card">
+    <div class="spread"><h2>Progreso hacia la meta</h2><b>{{"%.1f"|format(percent)}}%</b></div>
+    <div class="bar"><div style="width:{{[percent, 100]|min}}%"></div></div>
+    {% if goal %}
+      <p>Faltan <b>{{"{:,.0f}".format([goal - monthly, 0]|max)}}</b> fans para alcanzar la meta.</p>
+      {% if monthly >= goal %}<p class="hint">Meta alcanzada.</p>{% endif %}
+    {% else %}
+      <p class="hint">Todavía no se definió una meta para este integrante.</p>
+    {% endif %}
+  </section>
+  <section class="card" id="meta">
+    <h2>Editar meta individual</h2>
+    <p class="hint">Cualquier integrante del club puede cambiar esta meta. {% if needs_code %}Hace falta el código del club. {% endif %}El cambio queda guardado para todos y registrado abajo.</p>
+    <form method="post" action="/member/{{member.id}}/goal" class="goal-form">
+      <div class="field"><label for="target_goal">Meta de fans del mes</label>
+        <input id="target_goal" name="target_goal" type="text" inputmode="numeric" pattern="[0-9.,\s]*" maxlength="16" value="{{ goal }}" required></div>
+      {% if needs_code %}<div class="field"><label for="club_code">Código del club</label>
+        <input id="club_code" name="club_code" type="password" autocomplete="off" required></div>{% endif %}
+      <button type="submit">Guardar meta</button>
+    </form>
+    {% if changes %}
+    <h3 class="subhead">Últimos cambios de meta</h3>
+    <div class="tablewrap"><table><tr><th>Fecha (UTC)</th><th>Antes</th><th>Después</th></tr>
+      {% for c in changes %}<tr><td>{{ c.changed_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ "{:,.0f}".format(c.old_goal) if c.old_goal else 'Sin definir' }}</td><td>{{ "{:,.0f}".format(c.new_goal) if c.new_goal else 'Sin definir' }}</td></tr>{% endfor %}
+    </table></div>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Últimas capturas</h2>
+    <div class="tablewrap">
+      <table><tr><th>Capturado (UTC)</th><th>Fans históricos</th><th>Fans del mes</th><th>Periodo</th></tr>
+      {% for s in snaps %}
+        <tr><td>{{s.captured_at}}</td><td>{{"{:,.0f}".format(s.lifetime_fans)}}</td><td>{{"{:,.0f}".format(s.month_gain)}}</td><td>{{s.month_key}}</td></tr>
+      {% else %}<tr><td colspan="4">Sin capturas todavía.</td></tr>{% endfor %}
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>

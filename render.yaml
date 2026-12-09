@@ -1,0 +1,33 @@
+# Blueprint opcional para Render (plan Free). La base de datos NO va aquí:
+# se usa Neon (PostgreSQL gratuito sin vencimiento). Ver README.md.
+services:
+  - type: web
+    name: uma-fans-tracker
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - key: TIMEZONE
+        value: America/Argentina/Buenos_Aires
+      - key: PLAYER_ID
+        value: "889893622800"
+      - key: CIRCLE_ID
+        value: "425436144"
+      - key: MONTHLY_GOAL
+        value: "700000000"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL      # cadena de conexión de Neon
+        sync: false
+      - key: UMAMOE_API_KEY
+        sync: false
+      - key: SYNC_TOKEN        # secreto propio para el cron externo
+        sync: false
+      - key: EDIT_CODE         # código del club para cambiar objetivos (vacío = edición abierta)
+        sync: false

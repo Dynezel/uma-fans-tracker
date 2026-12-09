@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Uma Fans Tracker</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">UMA MUSUME · CLUB TRACKER</div>
+      <h1>Fans del club</h1>
+      <p class="muted">{{ d.personal.name if d.personal else d.selected_id }} · Club {{ circle_id }} · Periodo {{ d.month }}</p>
+    </div>
+    {% if allow_manual_sync %}<form action="/sync" method="post"><button>Sincronizar ahora</button></form>{% endif %}
+  </header>
+
+  {% with msgs=get_flashed_messages(with_categories=true) %}{% for c,m in msgs %}<div class="notice {{c}}">{{m}}</div>{% endfor %}{% endwith %}
+  {% if not key_present and not is_production %}<div class="notice warn">Falta UMAMOE_API_KEY en el archivo .env. Las consultas automáticas no se activarán sin ella.</div>{% endif %}
+
+  {% if roster %}
+  <form method="get" action="/" class="picker">
+    <label for="m">Ver el progreso de</label>
+    <select id="m" name="m">
+      {% for r in roster %}<option value="{{ r.id }}" {{ 'selected' if r.id == d.selected_id }}>{{ r.name }}</option>{% endfor %}
+    </select>
+    <button type="submit">Ver</button>
+  </form>
+  {% endif %}
+
+  <section class="grid four">
+    <div class="card"><span>Fans del mes</span><strong>{{ "{:,.0f}".format(d.personal_monthly) }}</strong><small>{% if d.goal %}Objetivo {{ "{:,.0f}".format(d.goal) }}{% else %}Sin objetivo definido{% endif %}</small></div>
+    <div class="card"><span>Restantes</span><strong>{{ "{:,.0f}".format(d.remaining) }}</strong><small>{{ "%.1f"|format(d.percent) }}% completado</small></div>
+    <div class="card"><span>Promedio diario</span><strong>{{ "{:,.0f}".format(d.daily_avg) }}</strong><small>Necesario {{ "{:,.0f}".format(d.required_daily) }}/día</small></div>
+    <div class="card"><span>Proyección</span><strong>{{ "{:,.0f}".format(d.projection) }}</strong><small>Al ritmo actual</small></div>
+  </section>
+
+  <section class="card" id="objetivo">
+    <div class="spread">
+      <h2>{% if d.goal %}Objetivo mensual: {{ "{:,.0f}".format(d.goal) }} fans{% else %}Objetivo mensual sin definir{% endif %}</h2>
+      <b>{{ "%.1f"|format(d.percent) }}%</b>
+    </div>
+    <div class="bar"><div style="width:{{ d.percent }}%"></div></div>
+    {% if d.personal %}
+    <h3 class="subhead">Cambiar el objetivo de {{ d.personal.name }}</h3>
+    <p class="hint">Cualquier integrante del club puede cambiarlo. {% if needs_code %}Hace falta el código del club.{% endif %} Los cambios quedan registrados en el perfil.</p>
+    <form method="post" action="/member/{{ d.personal.id }}/goal" class="goal-form">
+      <input type="hidden" name="next" value="home">
+      <div class="field"><label for="home_goal">Nuevo objetivo de fans del mes</label>
+        <input id="home_goal" name="target_goal" type="text" inputmode="numeric" pattern="[0-9.,\s]*" maxlength="16" value="{{ d.goal }}" required></div>
+      {% if needs_code %}<div class="field"><label for="home_code">Código del club</label>
+        <input id="home_code" name="club_code" type="password" autocomplete="off" required></div>{% endif %}
+      <button type="submit">Guardar objetivo</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="grid two">
+    <div class="card"><h2>Resumen del club</h2><p>Miembros activos capturados <b>{{ d.member_count }}</b></p><p>Fans totales de miembros activos <b>{{ "{:,.0f}".format(d.club_total) }}</b></p><p>Fans ganados este mes <b>{{ "{:,.0f}".format(d.club_monthly) }}</b></p></div>
+    <div class="card"><h2>Fuente y actualización</h2><p>Fuente: Uma.moe API v4</p>{% if last_ok_at %}<p>Última actualización correcta: <b>{{ last_ok_at.strftime('%Y-%m-%d %H:%M') }} UTC</b></p>{% else %}<p>Todavía no hubo una actualización correcta.</p>{% endif %}<p class="hint">La consulta usa el último día finalizado del calendario JST, no el slot en vivo.</p><a href="/export.csv">Exportar miembros a CSV</a></div>
+  </section>
+
+  <section class="card"><h2>Ranking mensual</h2><p class="hint">Fans ganados durante el mes, derivados de daily_fans.</p>
+    <div class="tablewrap"><table><tr><th>#</th><th>Miembro</th><th>Ganados en el mes</th><th>Objetivo</th><th>Fans totales</th><th></th></tr>
+    {% for m in monthly %}<tr><td>{{ loop.index }}</td><td><a href="/member/{{ m.id }}">{{ m.name }}</a><small>{{ m.id }}</small></td><td>{{ "{:,.0f}".format(m.monthly) }}</td><td>{% if m.goal %}{{ "{:,.0f}".format(m.goal) }}<small>{{ "%.1f"|format([m.monthly / m.goal * 100, 100]|min) }}%</small>{% else %}<small>Sin definir</small>{% endif %}</td><td>{{ "{:,.0f}".format(m.fans) }}</td><td><a href="/history/{{ m.id }}">Historial</a></td></tr>
+    {% else %}<tr><td colspan="6">Aún no hay datos. La primera sincronización los cargará.</td></tr>{% endfor %}</table></div></section>
+
+  <section class="card"><h2>Ranking histórico</h2><p class="hint">Ordenado por fans acumulados de por vida. Incluye miembros inactivos/históricos.</p>
+    <div class="tablewrap"><table><tr><th>#</th><th>Miembro</th><th>Fans acumulados</th><th>Estado</th><th></th></tr>
+    {% for m in lifetime %}<tr><td>{{ loop.index }}</td><td><a href="/member/{{ m.id }}">{{ m.name }}</a><small>{{ m.id }}</small></td><td>{{ "{:,.0f}".format(m.fans) }}</td><td>{{ 'Activo' if m.active else 'Histórico' }}</td><td><a href="/history/{{ m.id }}">Historial</a></td></tr>
+    {% else %}<tr><td colspan="5">Aún no hay datos.</td></tr>{% endfor %}</table></div></section>
+
+  <section class="card"><h2>Registro de sincronización</h2>{% for l in logs %}<p><b>{{ l.status }}</b> · {{ l.started_at }} · {{ l.message }}</p>{% else %}<p class="hint">No se realizaron consultas todavía.</p>{% endfor %}</section>
+
+  <footer>Los datos provienen de la API de Uma.moe. <a href="https://github.com/oHaruki/UmaCore">Referencia técnica: UmaCore</a></footer>
+</main>
+</body>
+</html>
