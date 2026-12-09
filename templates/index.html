@@ -64,7 +64,7 @@
       <div class="bar"><div style="width:{{ d.club_percent }}%"></div>
       <p>Faltan <b>{{ "{:,.0f}".format(d.club_remaining) }}</b> <small>Necesario {{ "{:,.0f}".format(d.club_required_daily) }}/día</small></p>
       <p>Promedio diario <b>{{ "{:,.0f}".format(d.club_daily_avg) }}</b></p>
-      <p>Estimado al ritmo actual <b>{{ "{:,.0f}".format(d.club_projection) }}</b>{% if d.club_projection >= d.club_goal %}>{% endif %}</p>
+      <p>Estimado al ritmo actual <b>{{ "{:,.0f}".format(d.club_projection) }}</b></p>
     </div>
     <div class="card"><h2>Fuente y actualización</h2><p>Fuente: Uma.moe API v4</p>{% if last_ok_at %}<p>Última actualización correcta: <b>{{ last_ok_at.strftime('%Y-%m-%d %H:%M') }} UTC</b></p>{% else %}<p>Todavía no hubo una actualización correcta.</p>{% endif %}<p class="hint">La consulta usa el último día finalizado del calendario JST, no el slot en vivo.</p><a href="/export.csv">Exportar miembros a CSV</a></div>
   </section>
