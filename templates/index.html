@@ -61,20 +61,18 @@
     <div class="card"><h2>Resumen del club</h2>
       <p>Objetivo del club <b>{{ "{:,.0f}".format(d.club_goal) }}</b></p>
       <p>Fans ganados este mes <b>{{ "{:,.0f}".format(d.club_monthly) }}</b> <small>({{ "%.1f"|format(d.club_percent) }}%)</small></p>
-      <div class="bar"><div style="width:{{ d.club_percent }}%"></div></div>
+      <div class="bar"><div style="width:{{ d.club_percent }}%"></div>
       <p>Faltan <b>{{ "{:,.0f}".format(d.club_remaining) }}</b> <small>Necesario {{ "{:,.0f}".format(d.club_required_daily) }}/día</small></p>
       <p>Promedio diario <b>{{ "{:,.0f}".format(d.club_daily_avg) }}</b></p>
-      <p>Estimado al ritmo actual <b>{{ "{:,.0f}".format(d.club_projection) }}</b>{% if d.club_projection >= d.club_goal %} <small>llega al objetivo</small>{% else %} <small>no llega al objetivo</small>{% endif %}</p>
-      <p>Miembros activos capturados <b>{{ d.member_count }}</b></p>
-      <p class="hint">Suma de lo ganado por todos los miembros, con el mismo cálculo que el progreso personal.</p>
+      <p>Estimado al ritmo actual <b>{{ "{:,.0f}".format(d.club_projection) }}</b>{% if d.club_projection >= d.club_goal %}>{% endif %}</p>
     </div>
     <div class="card"><h2>Fuente y actualización</h2><p>Fuente: Uma.moe API v4</p>{% if last_ok_at %}<p>Última actualización correcta: <b>{{ last_ok_at.strftime('%Y-%m-%d %H:%M') }} UTC</b></p>{% else %}<p>Todavía no hubo una actualización correcta.</p>{% endif %}<p class="hint">La consulta usa el último día finalizado del calendario JST, no el slot en vivo.</p><a href="/export.csv">Exportar miembros a CSV</a></div>
   </section>
 
-  <section class="card"><h2>Ranking mensual</h2><p class="hint">Fans ganados durante el mes, derivados de daily_fans, y cuántos faltan para el objetivo de cada miembro.</p>
-    <div class="tablewrap"><table><tr><th>#</th><th>Miembro</th><th>Ganados en el mes</th><th>Objetivo</th><th>Faltan para su objetivo</th><th></th></tr>
-    {% for m in monthly %}<tr><td>{{ loop.index }}</td><td><a href="/member/{{ m.id }}">{{ m.name }}</a><small>{{ m.id }}</small></td><td>{{ "{:,.0f}".format(m.monthly) }}</td><td>{% if m.goal %}{{ "{:,.0f}".format(m.goal) }}<small>{{ "%.1f"|format([m.monthly / m.goal * 100, 100]|min) }}%</small>{% else %}<small>Sin definir</small>{% endif %}</td><td>{% if m.to_goal is none %}<small>Sin definir</small>{% elif m.to_goal == 0 %}Meta cumplida{% else %}{{ "{:,.0f}".format(m.to_goal) }}{% endif %}</td><td><a href="/history/{{ m.id }}">Historial</a></td></tr>
-    {% else %}<tr><td colspan="6">Aún no hay datos. La primera sincronización los cargará.</td></tr>{% endfor %}</table></div></section>
+  <section class="card"><h2>Ranking mensual</h2><p class="hint">Fans ganados durante el mes, cuántos faltan para el objetivo de cada miembro y cuántos tendría a fin de mes al ritmo actual.</p>
+    <div class="tablewrap"><table><tr><th>#</th><th>Miembro</th><th>Ganados en el mes</th><th>Objetivo</th><th>Faltan para su objetivo</th><th>Estimado del mes</th><th></th></tr>
+    {% for m in monthly %}<tr><td>{{ loop.index }}</td><td><a href="/member/{{ m.id }}">{{ m.name }}</a><small>{{ m.id }}</small></td><td>{{ "{:,.0f}".format(m.monthly) }}</td><td>{% if m.goal %}{{ "{:,.0f}".format(m.goal) }}<small>{{ "%.1f"|format([m.monthly / m.goal * 100, 100]|min) }}%</small>{% else %}<small>Sin definir</small>{% endif %}</td><td>{% if m.to_goal is none %}<small>Sin definir</small>{% elif m.to_goal == 0 %}Meta cumplida{% else %}{{ "{:,.0f}".format(m.to_goal) }}{% endif %}</td><td>{{ "{:,.0f}".format(m.projection) }}{% if m.goal %}<small>{{ "llega" if m.projection >= m.goal else "no llega" }}</small>{% endif %}</td><td><a href="/history/{{ m.id }}">Historial</a></td></tr>
+    {% else %}<tr><td colspan="7">Aún no hay datos. La primera sincronización los cargará.</td></tr>{% endfor %}</table></div></section>
 
   <section class="card"><h2>Ranking histórico</h2><p class="hint">Ordenado por fans acumulados de por vida. Incluye miembros inactivos/históricos.</p>
     <div class="tablewrap"><table><tr><th>#</th><th>Miembro</th><th>Fans acumulados</th><th>Estado</th><th></th></tr>
@@ -83,7 +81,6 @@
 
   <section class="card"><h2>Registro de sincronización</h2>{% for l in logs %}<p><b>{{ l.status }}</b> · {{ l.started_at }} · {{ l.message }}</p>{% else %}<p class="hint">No se realizaron consultas todavía.</p>{% endfor %}</section>
 
-  <footer>Los datos provienen de la API de Uma.moe. <a href="https://github.com/oHaruki/UmaCore">Referencia técnica: UmaCore</a></footer>
 </main>
 </body>
 </html>
