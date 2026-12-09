@@ -61,7 +61,7 @@
     <div class="card"><h2>Resumen del club</h2>
       <p>Objetivo del club <b>{{ "{:,.0f}".format(d.club_goal) }}</b></p>
       <p>Fans ganados este mes <b>{{ "{:,.0f}".format(d.club_monthly) }}</b> <small>({{ "%.1f"|format(d.club_percent) }}%)</small></p>
-      <div class="bar"><div style="width:{{ d.club_percent }}%"></div>
+      <div class="bar"><div style="width:{{ d.club_percent }}%"></div></div>
       <p>Faltan <b>{{ "{:,.0f}".format(d.club_remaining) }}</b> <small>Necesario {{ "{:,.0f}".format(d.club_required_daily) }}/día</small></p>
       <p>Promedio diario <b>{{ "{:,.0f}".format(d.club_daily_avg) }}</b></p>
       <p>Estimado al ritmo actual <b>{{ "{:,.0f}".format(d.club_projection) }}</b></p>
