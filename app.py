@@ -20,6 +20,8 @@ MONTHLY_GOAL = int(os.getenv("MONTHLY_GOAL", "700000000"))
 # Código opcional del club: si está definido, hace falta para cambiar un objetivo.
 EDIT_CODE = os.getenv("EDIT_CODE", "").strip()
 MAX_GOAL = 2_000_000_000
+# Objetivo mensual del club (suma de todos los miembros). Configurable desde Render.
+CLUB_GOAL = int(os.getenv("CLUB_GOAL", "17000000000"))
 # Guardar una captura solo cuando cambian los valores (evita llenar la base gratuita).
 SNAPSHOT_ONLY_ON_CHANGE = os.getenv("SNAPSHOT_ONLY_ON_CHANGE", "true").lower() == "true"
 # Sincronización manual: abierta en local, cerrada por defecto en producción.
@@ -422,6 +424,9 @@ def dashboard(selected_id=None):
             "goal": int(m.target_goal or 0) or default_goal_for(m.id),
             "updated": m.updated_at.isoformat() if m.updated_at else None
         } for m in members]
+        for r in rows:
+            # Fans que le faltan para su objetivo (None si no tiene objetivo definido).
+            r["to_goal"] = max(0, r["goal"] - r["monthly"]) if r["goal"] else None
 
         selected_id = str(selected_id or PLAYER_ID)
         personal = next(
@@ -501,6 +506,11 @@ def dashboard(selected_id=None):
         required_daily = rem / remaining_days
         projection = avg * days
 
+        # Objetivo del club: misma lógica que la personal, sobre la suma de los miembros.
+        club_monthly = sum(r["monthly"] for r in rows)
+        club_rem = max(0, CLUB_GOAL - club_monthly)
+        club_avg = club_monthly / elapsed_days
+
         return {
             "members": rows,
             "personal": personal,
@@ -516,7 +526,13 @@ def dashboard(selected_id=None):
             "required_daily": required_daily,
             "projection": projection,
             "club_total": sum(r["fans"] for r in rows),
-            "club_monthly": sum(r["monthly"] for r in rows),
+            "club_monthly": club_monthly,
+            "club_goal": CLUB_GOAL,
+            "club_remaining": club_rem,
+            "club_percent": min(100, club_monthly / CLUB_GOAL * 100) if CLUB_GOAL else 0,
+            "club_daily_avg": club_avg,
+            "club_required_daily": club_rem / remaining_days,
+            "club_projection": club_avg * days,
             "member_count": len([r for r in rows if r["active"]]),
             "month": month_key_from_date(competition_date)
         }
